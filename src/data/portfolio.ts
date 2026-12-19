@@ -198,6 +198,8 @@ export const SECTION_LINKS: NavLinkItem[] = [
   { href: '#contacto', label: 'Contacto' },
 ];
 
+const ASSET_BASE = `${import.meta.env.BASE_URL}projects/autogestion-pro`;
+
 export const FEATURED_CASE_STUDY: FeaturedCaseStudyData = {
   id: 'autogestion-pro',
   badge: 'Caso Práctico Destacado · Proyecto Propio',
@@ -211,56 +213,56 @@ export const FEATURED_CASE_STUDY: FeaturedCaseStudyData = {
   ownershipNote:
     'Proyecto práctico desarrollado de forma independiente como muestra de mis capacidades técnicas; no corresponde a un desarrollo realizado para un cliente externo.',
   stack: ['Python', 'FastAPI', 'React', 'TypeScript', 'PostgreSQL', 'n8n'],
-  pdfUrl: '/projects/autogestion-pro/AutoGestion-Pro-Caso-Practico-FINAL.pdf',
+  pdfUrl: `${ASSET_BASE}/AutoGestion-Pro-Caso-Practico-FINAL.pdf`,
   videoUrl: undefined,
   evidences: [
     {
       id: 'panel-cliente',
       title: 'Panel del cliente',
       caption: 'Creación de solicitudes de soporte, filtros por estado y seguimiento de tickets.',
-      imageUrl: '/projects/autogestion-pro/panel-cliente.png',
+      imageUrl: `${ASSET_BASE}/panel-cliente.png`,
       group: 'roles',
     },
     {
       id: 'panel-trabajador',
       title: 'Panel del trabajador',
       caption: 'Bandeja operativa con búsqueda, filtros y transiciones de estado de tickets.',
-      imageUrl: '/projects/autogestion-pro/panel-trabajador.png',
+      imageUrl: `${ASSET_BASE}/panel-trabajador.png`,
       group: 'roles',
     },
     {
       id: 'panel-supervisor',
       title: 'Panel del supervisor',
       caption: 'Consulta de solicitudes del equipo, asignación de técnicos y seguimiento por prioridad y estado.',
-      imageUrl: '/projects/autogestion-pro/panel-supervisor.png',
+      imageUrl: `${ASSET_BASE}/panel-supervisor.png`,
       group: 'roles',
     },
     {
       id: 'panel-superadmin',
       title: 'Panel del superadministrador',
       caption: 'Gestión global de solicitudes, métricas, usuarios, equipos y categorías del sistema.',
-      imageUrl: '/projects/autogestion-pro/panel-superadmin.png',
+      imageUrl: `${ASSET_BASE}/panel-superadmin.png`,
       group: 'roles',
     },
     {
       id: 'n8n-principal',
       title: 'Workflow principal de n8n',
       caption: 'Recepción de webhook ticket.status_changed, validación de payload y registro en PostgreSQL.',
-      imageUrl: '/projects/autogestion-pro/n8n-workflow-principal.png',
+      imageUrl: `${ASSET_BASE}/n8n-workflow-principal.png`,
       group: 'automatizaciones',
     },
     {
       id: 'n8n-notificaciones',
       title: 'Workflow de notificaciones y reintentos',
       caption: 'Procesamiento periódico por lotes, consulta interna, envío SMTP vía Mailpit y programación de reintentos.',
-      imageUrl: '/projects/autogestion-pro/n8n-workflow-notificaciones.png',
+      imageUrl: `${ASSET_BASE}/n8n-workflow-notificaciones.png`,
       group: 'automatizaciones',
     },
     {
       id: 'mailpit-email',
       title: 'Correo recibido en Mailpit',
       caption: 'Notificación automática entregada por SMTP al cambiar el estado de un ticket (En proceso → Resuelto).',
-      imageUrl: '/projects/autogestion-pro/mailpit-email.png',
+      imageUrl: `${ASSET_BASE}/mailpit-email.png`,
       group: 'automatizaciones',
     },
   ],
