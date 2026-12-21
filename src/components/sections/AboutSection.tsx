@@ -1,113 +1,121 @@
-import { Code2, Cpu, GraduationCap } from 'lucide-react';
-
-const ABOUT_HIGHLIGHTS = [
-  {
-    icon: <GraduationCap className="h-5 w-5 text-purple-300" aria-hidden="true" />,
-    title: 'Formación actual',
-    description: 'Estudiante de Análisis y Desarrollo de Software.',
-  },
-  {
-    icon: <Cpu className="h-5 w-5 text-fuchsia-300" aria-hidden="true" />,
-    title: 'Áreas de interés',
-    description: 'Desarrollo web, Python, APIs, inteligencia artificial y automatización.',
-  },
-  {
-    icon: <Code2 className="h-5 w-5 text-indigo-300" aria-hidden="true" />,
-    title: 'Enfoque práctico',
-    description: 'Aprendizaje continuo orientado a la construcción de proyectos reales.',
-  },
-] as const;
+import { UI_TRANSLATIONS } from '../../data/translations';
+import { useLanguage } from '../../hooks/useLanguage';
 
 export function AboutSection() {
+  const { language } = useLanguage();
+  const t = UI_TRANSLATIONS[language].about;
+
   return (
     <section
       id="sobre-mi"
       aria-labelledby="about-heading"
-      className="relative overflow-hidden border-t border-purple-500/10 bg-[#07050d] py-20 sm:py-24"
+      className="bg-[#FFF0D9] py-8 sm:py-12"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 -right-24 h-72 w-72 -translate-y-1/2 rounded-full bg-purple-600/10 blur-[100px]"
-      />
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        {/* Cabecera de escena: Campamento / Character Sheet */}
+        <div className="mb-8 flex flex-col justify-between gap-4 border-b-2 border-[#393044]/20 pb-5 sm:flex-row sm:items-end">
+          <div>
+            <span className="inline-block rounded border-2 border-[#393044] bg-[#FFBD9C] px-2.5 py-0.5 font-[family-name:var(--font-pixel)] text-[10px] font-bold uppercase tracking-wider text-[#393044] shadow-[2px_2px_0_#393044]">
+              {t.eyebrow}
+            </span>
+            <h1
+              id="about-heading"
+              className="mt-2.5 text-2xl font-bold tracking-tight text-[#393044] sm:text-3xl"
+            >
+              {t.heading}
+            </h1>
+          </div>
 
-      <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mb-12 max-w-2xl">
-          <p className="font-mono text-xs uppercase tracking-widest text-purple-400">Perfil</p>
-          <h2
-            id="about-heading"
-            className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl"
-          >
-            Sobre mí
-          </h2>
+          <p className="font-mono text-xs font-medium text-[#5C506B]">{t.roleClass}</p>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-12 lg:items-stretch">
-          {/* Descripción principal */}
-          <article className="group relative overflow-hidden rounded-2xl border border-purple-500/15 bg-[#0e0a1a]/80 p-6 transition-all duration-300 hover:border-purple-400/40 sm:p-8 lg:col-span-7">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-px rounded-2xl bg-gradient-to-br from-purple-500/15 via-transparent to-fuchsia-500/10 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-            />
-
-            <div className="relative flex h-full flex-col justify-between gap-6">
-              <div className="space-y-4 text-sm leading-relaxed text-slate-300 sm:text-base">
-                <p>
-                  Soy estudiante de{' '}
-                  <span className="font-medium text-white">
-                    Análisis y Desarrollo de Software
-                  </span>
-                  , apasionado por entender cómo funcionan los sistemas digitales de principio a
-                  fin y transformarlos en soluciones claras y útiles.
-                </p>
-                <p>
-                  Mi interés se centra en el{' '}
-                  <span className="text-purple-200">desarrollo web</span>,{' '}
-                  <span className="text-purple-200">Python</span>, el diseño de{' '}
-                  <span className="text-purple-200">APIs</span>, la{' '}
-                  <span className="text-purple-200">inteligencia artificial</span> y la{' '}
-                  <span className="text-purple-200">automatización</span> de procesos.
-                </p>
-                <p className="text-slate-400">
-                  Creo en aprender construyendo: cada proyecto es una oportunidad para aplicar
-                  buenas prácticas, estructurar arquitecturas limpias y resolver problemas reales.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-2 border-t border-purple-500/15 pt-5">
-                {['Aprendizaje continuo', 'Código limpio', 'Proyectos reales'].map((tag) => (
-                  <span
-                    key={tag}
-                    className="rounded-lg border border-purple-500/20 bg-purple-500/10 px-3 py-1 font-mono text-xs text-purple-200"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </article>
-
-          {/* Tarjetas resumen */}
-          <div className="flex flex-col justify-between gap-4 lg:col-span-5">
-            {ABOUT_HIGHLIGHTS.map((item) => (
-              <article
-                key={item.title}
-                className="group relative flex items-start gap-4 overflow-hidden rounded-2xl border border-purple-500/15 bg-[#0e0a1a]/80 p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-purple-400/40 hover:shadow-lg hover:shadow-purple-950/40"
-              >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -inset-px rounded-2xl bg-gradient-to-r from-purple-500/10 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                />
-                <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-purple-500/25 bg-purple-500/10">
-                  {item.icon}
+        {/* Ficha de personaje RPG asimétrica */}
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
+          {/* Columna izquierda: Dossier del personaje */}
+          <aside className="pixel-card overflow-hidden rounded-lg bg-[#FFF8EC] lg:col-span-5">
+            {/* Escena mini de campamento pixel art integrada */}
+            <div className="relative flex items-center justify-between border-b-2 border-[#393044] bg-[#FFBD9C] p-5">
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-md border-2 border-[#393044] bg-[#FFF8EC] shadow-[2px_2px_0_#393044]">
+                  <svg viewBox="0 0 16 16" className="h-9 w-9" shapeRendering="crispEdges" aria-hidden="true">
+                    <rect x="7" y="1" width="2" height="2" fill="#393044" />
+                    <rect x="5" y="3" width="6" height="2" fill="#BFA8F3" />
+                    <rect x="3" y="5" width="10" height="6" fill="#393044" />
+                    <rect x="5" y="6" width="6" height="4" fill="#BDEBD8" />
+                    <rect x="7" y="7" width="2" height="2" fill="#393044" />
+                    <rect x="5" y="11" width="6" height="2" fill="#F28F83" />
+                    <rect x="7" y="13" width="2" height="2" fill="#393044" />
+                  </svg>
                 </div>
-                <div className="relative">
-                  <h3 className="text-sm font-semibold text-white sm:text-base">{item.title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-400">
-                    {item.description}
+                <div>
+                  <p className="font-[family-name:var(--font-pixel)] text-[10px] uppercase text-[#393044]">
+                    DANN.DEV
+                  </p>
+                  <p className="mt-1 text-sm font-bold leading-snug text-[#393044]">
+                    {t.roleClass}
                   </p>
                 </div>
-              </article>
-            ))}
+              </div>
+
+              {/* Fogata pixel art de campamento */}
+              <svg
+                viewBox="0 0 24 24"
+                className="h-10 w-10 shrink-0"
+                shapeRendering="crispEdges"
+                aria-hidden="true"
+              >
+                <rect x="6" y="18" width="12" height="3" fill="#393044" />
+                <rect x="8" y="11" width="8" height="7" fill="#F28F83" className="animate-mote-float" />
+                <rect x="10" y="13" width="4" height="5" fill="#FFD477" />
+                <rect x="11" y="7" width="2" height="2" fill="#FFF8EC" className="animate-mote-float" />
+              </svg>
+            </div>
+
+            {/* Atributos honestos sin barras ni niveles ficticios */}
+            <dl className="divide-y-2 divide-[#393044]/15 p-5">
+              {t.highlights.map((item, idx) => (
+                <div key={item.title} className={idx === 0 ? 'pb-4' : 'py-4 last:pb-0'}>
+                  <dt className="font-[family-name:var(--font-pixel)] text-[10px] uppercase tracking-wider text-[#5C506B]">
+                    {item.title}
+                  </dt>
+                  <dd className="mt-1 text-sm font-medium leading-snug text-[#393044]">
+                    {item.description}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </aside>
+
+          {/* Columna derecha: Descripción personal */}
+          <div className="lg:col-span-7">
+            <div className="space-y-5">
+              <p className="border-l-4 border-[#FFBD9C] pl-4 text-lg font-semibold leading-relaxed text-[#393044] sm:text-xl">
+                {t.bioParagraphs[0]}
+              </p>
+
+              {t.bioParagraphs.slice(1).map((paragraph) => (
+                <p key={paragraph} className="text-base leading-relaxed text-[#5C506B]">
+                  {paragraph}
+                </p>
+              ))}
+
+              <ul
+                aria-label={t.heading}
+                className="flex flex-wrap gap-2.5 border-t-2 border-[#393044]/15 pt-5"
+              >
+                {t.tags.map((tag, idx) => {
+                  const tagColors = ['bg-[#BDEBD8]', 'bg-[#BFA8F3]', 'bg-[#FFBD9C]'];
+                  return (
+                    <li
+                      key={tag}
+                      className={`rounded-md border-2 border-[#393044] ${tagColors[idx % tagColors.length]} px-3 py-1 font-[family-name:var(--font-pixel)] text-[10px] font-bold text-[#393044] shadow-[2px_2px_0_#393044]`}
+                    >
+                      {tag}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           </div>
         </div>
       </div>

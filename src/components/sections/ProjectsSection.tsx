@@ -1,199 +1,241 @@
-import { Bot, Code2, Cpu, ExternalLink, FolderGit2, Globe, Workflow } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { useState } from 'react';
-import {
-  FEATURED_CASE_STUDY,
-  INITIAL_PROJECTS,
-  PROJECT_COVERS,
-  PROJECT_FILTERS,
-} from '../../data/portfolio';
-import type { ProjectCategory } from '../../types/portfolio';
+import { ArrowLeft, ExternalLink, FolderGit2, Lock } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { INITIAL_PROJECTS } from '../../data/portfolio';
+import { LOCALIZED_CASE_STUDY, UI_TRANSLATIONS } from '../../data/translations';
+import { useLanguage } from '../../hooks/useLanguage';
+import { useSound } from '../../hooks/useSound';
+import type { Project } from '../../types/portfolio';
 import { FeaturedCaseStudy } from './FeaturedCaseStudy';
 
-type FilterValue = ProjectCategory | 'all';
+const PUBLISHED_PROJECTS: Project[] = INITIAL_PROJECTS.filter(
+  (project) => project.status !== 'plantilla',
+);
 
-const CATEGORY_ICONS: Record<ProjectCategory, ReactNode> = {
-  python: <Code2 className="h-8 w-8 text-purple-300/90" aria-hidden="true" />,
-  web: <Globe className="h-8 w-8 text-fuchsia-300/90" aria-hidden="true" />,
-  apis: <Cpu className="h-8 w-8 text-violet-300/90" aria-hidden="true" />,
-  ia: <Bot className="h-8 w-8 text-purple-200/90" aria-hidden="true" />,
-  n8n: <Workflow className="h-8 w-8 text-indigo-300/90" aria-hidden="true" />,
-};
-
-const STATUS_LABELS = {
-  plantilla: 'Ejemplo · Placeholder',
-  'en-desarrollo': 'En desarrollo',
-  completado: 'Completado',
-} as const;
-
-const PUBLISHED_PROJECTS = INITIAL_PROJECTS.filter((project) => project.status !== 'plantilla');
+const TOTAL_DISPLAY_SLOTS = 2;
 
 export function ProjectsSection() {
-  const [selectedCategory, setSelectedCategory] = useState<FilterValue>('all');
+  const { language } = useLanguage();
+  const { playSfx } = useSound();
+  const t = UI_TRANSLATIONS[language].projects;
 
-  const filteredProjects =
-    selectedCategory === 'all'
-      ? PUBLISHED_PROJECTS
-      : PUBLISHED_PROJECTS.filter((project) => project.category === selectedCategory);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+
+  const selectedPublished = PUBLISHED_PROJECTS.find((p) => p.id === selectedProjectId);
+  const emptySlotsCount = Math.max(0, TOTAL_DISPLAY_SLOTS - 1 - PUBLISHED_PROJECTS.length);
+
+  // Escape cierra la vista de detalle para volver a la cuadrícula del inventario (si no hay Lightbox abierto)
+  useEffect(() => {
+    if (!selectedProjectId) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      setSelectedProjectId(null);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedProjectId]);
 
   return (
     <section
       id="proyectos"
       aria-labelledby="projects-heading"
-      className="relative border-t border-purple-500/10 bg-[#080511] py-20 sm:py-24"
+      className="relative bg-[#FFF0D9] py-8 sm:py-12"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        {/* Encabezado */}
-        <div className="mb-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-          <div>
-            <p className="font-mono text-xs uppercase tracking-widest text-purple-400">
-              Portafolio
-            </p>
-            <h2
-              id="projects-heading"
-              className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl"
-            >
-              Proyectos y Caso Práctico
-            </h2>
-            <p className="mt-2 max-w-2xl text-sm text-slate-400 sm:text-base">
-              Implementación destacada de arquitectura full-stack y automatización orientada a
-              resolver flujos reales.
-            </p>
-          </div>
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        {selectedProjectId === null ? (
+          /* ============================================================
+             VISTA 1: CUADRÍCULA COMPACTA DE INVENTARIO RPG
+             ============================================================ */
+          <div className="pixel-card rounded-xl bg-[#FFF8EC] p-5 sm:p-8">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#393044]/15 pb-4">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="rounded border-2 border-[#393044] bg-[#BFA8F3] px-2.5 py-0.5 font-[family-name:var(--font-pixel)] text-[10px] font-bold uppercase text-[#393044] shadow-[2px_2px_0_#393044]">
+                  {t.eyebrow}
+                </span>
+                <h1 id="projects-heading" className="text-xl font-bold text-[#393044] sm:text-2xl">
+                  {t.heading}
+                </h1>
+              </div>
 
-          {PUBLISHED_PROJECTS.length > 0 && (
+              <span className="shrink-0 whitespace-nowrap font-[family-name:var(--font-pixel)] text-[10px] text-[#5C506B]">
+                {1 + PUBLISHED_PROJECTS.length} / {TOTAL_DISPLAY_SLOTS}
+              </span>
+            </div>
+
             <div
               role="group"
-              aria-label="Filtrar proyectos por categoría"
-              className="flex flex-wrap gap-2"
+              aria-label={t.slotsAriaLabel}
+              className="mx-auto grid max-w-2xl grid-cols-1 gap-4 sm:grid-cols-[1.35fr_0.85fr] sm:items-center"
             >
-              {PROJECT_FILTERS.map((filter) => {
-                const isActive = selectedCategory === filter.id;
-                return (
-                  <button
-                    key={filter.id}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => setSelectedCategory(filter.id)}
-                    className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 ${
-                      isActive
-                        ? 'bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white shadow-md shadow-purple-900/40'
-                        : 'border border-purple-500/20 bg-purple-500/5 text-slate-300 hover:border-purple-400/45 hover:bg-purple-500/10 hover:text-white'
-                    }`}
-                  >
-                    {filter.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+              {/* Slot 01: AutoGestión Pro */}
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx('select');
+                  setSelectedProjectId(LOCALIZED_CASE_STUDY.id);
+                }}
+                className="group relative flex min-h-[190px] cursor-pointer flex-col items-center justify-between rounded-lg border-2 border-[#393044] bg-[#FFF0D9] p-4 text-center transition-all duration-150 hover:-translate-y-1 hover:bg-[#BFA8F3] hover:shadow-[4px_4px_0_#393044] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#393044] sm:aspect-[4/3]"
+              >
+                <div className="flex w-full items-center justify-between">
+                  <span className="font-[family-name:var(--font-pixel)] text-[9px] text-[#5C506B]">
+                    01
+                  </span>
+                  <span className="rounded border border-[#393044] bg-[#BDEBD8] px-1.5 py-0.5 font-[family-name:var(--font-pixel)] text-[8px] font-bold text-[#393044]">
+                    {language === 'es' ? 'ABRIR' : 'OPEN'}
+                  </span>
+                </div>
 
-        {/* Caso práctico destacado: AutoGestión Pro */}
-        <FeaturedCaseStudy caseStudy={FEATURED_CASE_STUDY} />
+                <span className="flex h-12 w-12 items-center justify-center rounded-md border-2 border-[#393044] bg-[#FFF8EC] transition-transform duration-150 group-hover:scale-110">
+                  <svg viewBox="0 0 16 16" className="h-7 w-7" shapeRendering="crispEdges" aria-hidden="true">
+                    <rect x="2" y="4" width="12" height="9" fill="#393044" />
+                    <rect x="3" y="5" width="10" height="3" fill="#FFBD9C" />
+                    <rect x="3" y="9" width="10" height="3" fill="#BDEBD8" />
+                    <rect x="7" y="7" width="2" height="3" fill="#FFF0D9" />
+                  </svg>
+                </span>
 
-        {/* Catálogo adicional (se muestra automáticamente al agregar proyectos reales) */}
-        {PUBLISHED_PROJECTS.length > 0 && (
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredProjects.map((project) => {
-              const cover = PROJECT_COVERS[project.category];
-              const hasLinks = Boolean(project.demoUrl || project.repoUrl);
+                <div className="w-full">
+                  <span className="block truncate text-xs font-bold text-[#393044] sm:text-sm">
+                    {LOCALIZED_CASE_STUDY.title}
+                  </span>
+                  <span className="mt-0.5 block font-mono text-[10px] text-[#5C506B]">
+                    Full-Stack · n8n
+                  </span>
+                </div>
+              </button>
 
-              return (
-                <article
+              {/* Slots dinámicos para futuros proyectos reales */}
+              {PUBLISHED_PROJECTS.map((project, idx) => (
+                <button
                   key={project.id}
-                  className="group relative flex flex-col overflow-hidden rounded-2xl border border-purple-500/15 bg-[#0e0a1a]/80 transition-all duration-300 hover:-translate-y-1.5 hover:border-purple-400/50 hover:shadow-xl hover:shadow-purple-950/50"
+                  type="button"
+                  onClick={() => setSelectedProjectId(project.id)}
+                  className="group flex aspect-square cursor-pointer flex-col items-center justify-between rounded-lg border-2 border-[#393044] bg-[#FFF0D9] p-3 text-center transition-all duration-150 hover:-translate-y-1 hover:bg-[#BDEBD8] hover:shadow-[4px_4px_0_#393044] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#393044]"
                 >
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -inset-px rounded-2xl bg-gradient-to-b from-purple-500/15 via-transparent to-fuchsia-500/10 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                  />
-
-                  <div
-                    role="img"
-                    aria-label={`Vista previa visual de ${project.title}`}
-                    className={`relative flex h-44 items-center justify-center overflow-hidden border-b border-purple-500/15 bg-gradient-to-br ${cover.gradient}`}
-                  >
-                    <div
-                      aria-hidden="true"
-                      className="bg-tech-grid pointer-events-none absolute inset-0 opacity-60"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute h-28 w-28 rounded-full ${cover.glow} blur-2xl transition-transform duration-500 group-hover:scale-125`}
-                    />
-
-                    <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-purple-400/25 bg-[#0b0716]/70 shadow-lg backdrop-blur-sm transition-transform duration-300 group-hover:scale-105">
-                      {CATEGORY_ICONS[project.category]}
-                    </div>
-
-                    <span className="absolute top-3 left-3 rounded-full border border-purple-400/25 bg-[#0b0716]/80 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-purple-200 backdrop-blur-sm">
-                      {cover.label}
+                  <div className="flex w-full items-center justify-between">
+                    <span className="font-[family-name:var(--font-pixel)] text-[9px] text-[#5C506B]">
+                      0{idx + 2}
                     </span>
-
-                    <span className="absolute top-3 right-3 rounded-full border border-purple-500/25 bg-purple-950/70 px-2.5 py-0.5 font-mono text-[10px] text-purple-200/90 backdrop-blur-sm">
-                      {STATUS_LABELS[project.status]}
+                    <span className="rounded border border-[#393044] bg-[#FFF8EC] px-1.5 py-0.5 font-[family-name:var(--font-pixel)] text-[8px] uppercase text-[#393044]">
+                      {project.category}
                     </span>
                   </div>
 
-                  <div className="relative flex flex-1 flex-col justify-between p-6">
-                    <div>
-                      <h3 className="text-lg font-semibold tracking-tight text-white transition-colors group-hover:text-purple-200">
-                        {project.title}
-                      </h3>
-                      <p className="mt-2.5 text-sm leading-relaxed text-slate-400">
-                        {project.description}
-                      </p>
-                    </div>
+                  <span className="flex h-12 w-12 items-center justify-center rounded-md border-2 border-[#393044] bg-[#FFBD9C]">
+                    <FolderGit2 className="h-6 w-6 text-[#393044]" aria-hidden="true" />
+                  </span>
 
-                    <div className="mt-6">
-                      <ul
-                        aria-label={`Tecnologías de ${project.title}`}
-                        className="flex flex-wrap gap-2"
+                  <span className="w-full truncate text-xs font-bold text-[#393044] sm:text-sm">
+                    {project.title}
+                  </span>
+                </button>
+              ))}
+
+              {/* Ranura compacta para próximo proyecto */}
+              {Array.from({ length: emptySlotsCount }).map((_, idx) => (
+                <div
+                  key={`empty-${idx + 1}`}
+                  aria-hidden="true"
+                  className="flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-[#393044]/30 bg-[#FFF0D9]/50 p-3 text-center opacity-70"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="font-[family-name:var(--font-pixel)] text-[9px] text-[#5C506B]">
+                      0{1 + PUBLISHED_PROJECTS.length + idx + 1}
+                    </span>
+                    <Lock className="h-4 w-4 text-[#5C506B]/60" />
+                  </div>
+                  <span className="font-[family-name:var(--font-pixel)] text-[8px] text-[#5C506B]">
+                    {t.emptySlotTag}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          /* ============================================================
+             VISTA 2: DETALLE TÉCNICO SECUNDARIO DEL OBJETO SELECCIONADO
+             ============================================================ */
+          <div data-inventory-detail="true" className="animate-fade-in-up space-y-4">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => {
+                  playSfx('back');
+                  setSelectedProjectId(null);
+                }}
+                className="pixel-btn inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md bg-[#FFF8EC] px-4 py-2 font-[family-name:var(--font-pixel)] text-[10px] font-bold text-[#393044] hover:bg-[#BFA8F3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#393044]"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {language === 'es' ? 'Volver al Inventario' : 'Back to Inventory'}
+                </span>
+              </button>
+
+              <span className="rounded border-2 border-[#393044] bg-[#BFA8F3] px-2.5 py-1 font-[family-name:var(--font-pixel)] text-[9px] font-bold text-[#393044]">
+                SLOT 01
+              </span>
+            </div>
+
+            {selectedProjectId === LOCALIZED_CASE_STUDY.id && (
+              <FeaturedCaseStudy caseStudy={LOCALIZED_CASE_STUDY} />
+            )}
+
+            {selectedPublished && (
+              <article className="pixel-card rounded-lg bg-[#FFF8EC] p-6">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[#393044]/15 pb-4">
+                  <div>
+                    <span className="rounded border border-[#393044] bg-[#BDEBD8] px-2 py-0.5 font-[family-name:var(--font-pixel)] text-[10px] uppercase text-[#393044]">
+                      {selectedPublished.category}
+                    </span>
+                    <h2 className="mt-2 text-2xl font-bold text-[#393044]">
+                      {selectedPublished.title}
+                    </h2>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {selectedPublished.demoUrl && (
+                      <a
+                        href={selectedPublished.demoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="pixel-btn inline-flex items-center gap-1.5 rounded-md bg-[#393044] px-4 py-2 text-xs font-semibold text-[#FFF0D9]"
                       >
-                        {project.stack.map((tech) => (
-                          <li
-                            key={tech}
-                            className="rounded-md border border-purple-500/15 bg-purple-500/10 px-2.5 py-0.5 font-mono text-[11px] text-purple-200"
-                          >
-                            {tech}
-                          </li>
-                        ))}
-                      </ul>
-
-                      {hasLinks && (
-                        <div className="mt-5 flex items-center gap-3 border-t border-purple-500/15 pt-4">
-                          {project.demoUrl && (
-                            <a
-                              href={project.demoUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              aria-label={`Ver demo de ${project.title}`}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600/20 px-3 py-1.5 text-xs font-medium text-purple-200 transition-colors hover:bg-purple-600/35 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
-                            >
-                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>Demo</span>
-                            </a>
-                          )}
-                          {project.repoUrl && (
-                            <a
-                              href={project.repoUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              aria-label={`Ver repositorio en GitHub de ${project.title}`}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/25 bg-purple-500/5 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-purple-400/50 hover:bg-purple-500/15 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
-                            >
-                              <FolderGit2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              <span>GitHub</span>
-                            </a>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Demo</span>
+                      </a>
+                    )}
+                    {selectedPublished.repoUrl && (
+                      <a
+                        href={selectedPublished.repoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="pixel-btn inline-flex items-center gap-1.5 rounded-md bg-[#FFF0D9] px-4 py-2 text-xs font-semibold text-[#393044]"
+                      >
+                        <FolderGit2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>GitHub</span>
+                      </a>
+                    )}
                   </div>
-                </article>
-              );
-            })}
+                </div>
+
+                <p className="mt-4 text-sm leading-relaxed text-[#5C506B]">
+                  {selectedPublished.description}
+                </p>
+
+                <ul className="mt-5 flex flex-wrap gap-2">
+                  {selectedPublished.stack.map((tech) => (
+                    <li
+                      key={tech}
+                      className="rounded border-2 border-[#393044] bg-[#FFF0D9] px-2.5 py-1 font-mono text-xs font-semibold text-[#393044]"
+                    >
+                      {tech}
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            )}
           </div>
         )}
       </div>

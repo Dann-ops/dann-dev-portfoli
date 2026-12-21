@@ -1,4 +1,5 @@
 import {
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   FileText,
@@ -7,25 +8,35 @@ import {
   Play,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import type { CaseStudyEvidenceGroup, FeaturedCaseStudyData } from '../../types/portfolio';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { UI_TRANSLATIONS } from '../../data/translations';
+import { useLanguage } from '../../hooks/useLanguage';
+import type { CaseStudyEvidenceGroup, LocalizedFeaturedCaseStudyData } from '../../types/portfolio';
 
 type EvidenceFilter = CaseStudyEvidenceGroup | 'all';
 
-const EVIDENCE_TABS: ReadonlyArray<{ id: EvidenceFilter; label: string }> = [
-  { id: 'all', label: 'Todas' },
-  { id: 'roles', label: 'Roles' },
-  { id: 'automatizaciones', label: 'Automatizaciones' },
-];
-
 interface FeaturedCaseStudyProps {
-  caseStudy: FeaturedCaseStudyData;
+  caseStudy: LocalizedFeaturedCaseStudyData;
 }
 
 export function FeaturedCaseStudy({ caseStudy }: FeaturedCaseStudyProps) {
+  const { language } = useLanguage();
+  const t = UI_TRANSLATIONS[language].projects;
+
   const [activeTab, setActiveTab] = useState<EvidenceFilter>('all');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
+
+  const evidenceTabs: ReadonlyArray<{ id: EvidenceFilter; label: string }> = [
+    { id: 'all', label: t.tabs.all },
+    { id: 'roles', label: t.tabs.roles },
+    { id: 'automatizaciones', label: t.tabs.automatizaciones },
+  ];
 
   const visibleEvidences =
     activeTab === 'all'
@@ -51,177 +62,182 @@ export function FeaturedCaseStudy({ caseStudy }: FeaturedCaseStudyProps) {
   useEffect(() => {
     if (!lightboxOpen) return;
 
+    lastFocusedRef.current = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const focusTimer = window.requestAnimationFrame(() => {
+      closeBtnRef.current?.focus();
+    });
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setLightboxOpen(false);
-      } else if (event.key === 'ArrowLeft' && visibleEvidences.length > 1) {
+        return;
+      }
+      if (event.key === 'ArrowLeft' && visibleEvidences.length > 1) {
         setSelectedIndex(
           (prev) => (prev - 1 + visibleEvidences.length) % visibleEvidences.length,
         );
-      } else if (event.key === 'ArrowRight' && visibleEvidences.length > 1) {
+        return;
+      }
+      if (event.key === 'ArrowRight' && visibleEvidences.length > 1) {
         setSelectedIndex((prev) => (prev + 1) % visibleEvidences.length);
+        return;
+      }
+      if (event.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
+          ),
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.cancelAnimationFrame(focusTimer);
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevOverflow;
+      lastFocusedRef.current?.focus();
+    };
   }, [lightboxOpen, visibleEvidences.length]);
 
   return (
     <article
       aria-labelledby="featured-case-title"
-      className="relative overflow-hidden rounded-3xl border border-purple-500/25 bg-[#0e0a1a]/85 p-6 shadow-2xl shadow-purple-950/40 sm:p-8 lg:p-10"
+      className="pixel-card overflow-hidden rounded-lg bg-[#FFF8EC]"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-px rounded-3xl bg-gradient-to-br from-purple-500/15 via-transparent to-fuchsia-500/10"
-      />
-
-      <div className="relative grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
-        {/* Columna de información */}
-        <div className="lg:col-span-5">
-          <span className="inline-flex items-center rounded-full border border-purple-400/30 bg-purple-500/10 px-3 py-1 font-mono text-[11px] font-medium text-purple-200">
-            {caseStudy.badge}
-          </span>
-
-          <h3
-            id="featured-case-title"
-            className="mt-4 text-2xl font-bold tracking-tight text-white sm:text-3xl"
-          >
-            {caseStudy.title}
-          </h3>
-
-          <p className="mt-3 text-sm leading-relaxed text-slate-300 sm:text-base">
-            {caseStudy.subtitle}
-          </p>
-
-          <div className="mt-6 space-y-4">
-            <div className="rounded-xl border border-purple-500/15 bg-[#090612]/80 p-4">
-              <h4 className="font-mono text-xs uppercase tracking-wider text-purple-300">
-                Problema
-              </h4>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{caseStudy.problem}</p>
-            </div>
-
-            <div className="rounded-xl border border-purple-500/15 bg-[#090612]/80 p-4">
-              <h4 className="font-mono text-xs uppercase tracking-wider text-fuchsia-300">
-                Solución
-              </h4>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{caseStudy.solution}</p>
-            </div>
+      {/* Cabecera compacta del panel contextual */}
+      <div className="flex flex-col justify-between gap-3 border-b-2 border-[#393044] bg-[#FFF8EC] p-4 sm:flex-row sm:items-center sm:px-5 sm:py-4">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded border-2 border-[#393044] bg-[#FFBD9C] px-2 py-0.5 font-[family-name:var(--font-pixel)] text-[9px] font-bold text-[#393044]">
+              {caseStudy.badge[language]}
+            </span>
+            <h2 id="featured-case-title" className="text-lg font-bold text-[#393044] sm:text-xl">
+              {caseStudy.title}
+            </h2>
           </div>
 
-          {/* Aclaración de proyecto práctico */}
-          <p className="mt-4 flex items-start gap-2 rounded-xl border border-purple-500/20 bg-purple-950/30 px-3.5 py-2.5 text-xs leading-relaxed text-purple-200/90">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-purple-300" aria-hidden="true" />
-            <span>{caseStudy.ownershipNote}</span>
+          <p className="max-w-2xl text-xs leading-relaxed text-[#5C506B] sm:text-sm">
+            {caseStudy.subtitle[language]}
           </p>
 
-          {/* Stack tecnológico */}
-          <ul
-            aria-label={`Tecnologías de ${caseStudy.title}`}
-            className="mt-5 flex flex-wrap gap-2"
-          >
-            {caseStudy.stack.map((tech) => (
-              <li
-                key={tech}
-                className="rounded-md border border-purple-500/20 bg-purple-500/10 px-2.5 py-1 font-mono text-xs text-purple-200"
-              >
-                {tech}
-              </li>
-            ))}
-          </ul>
-
-          {/* Acciones: PDF y Video opcional */}
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <a
-              href={caseStudy.pdfUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-purple-900/40 transition-all duration-300 hover:-translate-y-0.5 hover:from-purple-500 hover:to-fuchsia-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
-            >
-              <FileText className="h-4 w-4" aria-hidden="true" />
-              <span>Consultar PDF</span>
-            </a>
-
-            {caseStudy.videoUrl && (
-              <a
-                href={caseStudy.videoUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl border border-purple-500/30 bg-purple-500/10 px-5 py-2.5 text-sm font-medium text-purple-100 transition-colors hover:border-purple-400/60 hover:bg-purple-500/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
-              >
-                <Play className="h-4 w-4" aria-hidden="true" />
-                <span>Ver video</span>
-              </a>
-            )}
-          </div>
+          <p className="inline-flex items-center gap-1.5 rounded border border-[#393044] bg-[#BDEBD8]/70 px-2.5 py-1 text-[11px] font-medium text-[#393044]">
+            <Info className="h-3.5 w-3.5 shrink-0 text-[#393044]" aria-hidden="true" />
+            <span>{caseStudy.ownershipNote[language]}</span>
+          </p>
         </div>
 
-        {/* Columna de galería de evidencias */}
-        <div className="lg:col-span-7">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div
-              role="group"
-              aria-label="Filtrar evidencias de AutoGestión Pro"
-              className="flex flex-wrap gap-2"
-            >
-              {EVIDENCE_TABS.map((tab) => {
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => handleTabChange(tab.id)}
-                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 ${
-                      isActive
-                        ? 'bg-purple-600 text-white'
-                        : 'border border-purple-500/20 bg-purple-500/5 text-slate-300 hover:border-purple-400/45 hover:text-white'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <a
+            href={caseStudy.pdfUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="pixel-btn inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[#393044] px-3.5 py-2 text-xs font-semibold text-[#FFF0D9] hover:bg-[#4c405a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#393044]"
+          >
+            <FileText className="h-4 w-4 text-[#FFBD9C]" aria-hidden="true" />
+            <span>{t.pdfCta}</span>
+          </a>
 
-            <span className="font-mono text-xs text-slate-400">
-              {safeIndex + 1} / {visibleEvidences.length}
-            </span>
+          {caseStudy.videoUrl && (
+            <a
+              href={caseStudy.videoUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="pixel-btn inline-flex min-h-[44px] items-center gap-2 rounded-md bg-[#BFA8F3] px-3.5 py-2 text-xs font-semibold text-[#393044] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#393044]"
+            >
+              <Play className="h-4 w-4" aria-hidden="true" />
+              <span>{t.videoCta}</span>
+            </a>
+          )}
+        </div>
+      </div>
+
+      {/* Galería compacta de evidencias: vista previa pequeña + 7 miniaturas; ampliación solo por Lightbox */}
+      <div className="border-b-2 border-[#393044] bg-[#FFF0D9] p-4 sm:px-5 sm:py-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label={t.slotsAriaLabel}
+            className="flex flex-wrap gap-1.5"
+          >
+            {evidenceTabs.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => handleTabChange(tab.id)}
+                  className={`min-h-[44px] cursor-pointer rounded-md border-2 border-[#393044] px-3 py-1.5 font-[family-name:var(--font-pixel)] text-[10px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#393044] ${
+                    isActive
+                      ? 'bg-[#BFA8F3] text-[#393044] shadow-[2px_2px_0_#393044]'
+                      : 'bg-[#FFF8EC] text-[#393044]/80 hover:bg-[#BDEBD8] hover:text-[#393044]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
-          {/* Imagen principal */}
+          <span className="rounded border-2 border-[#393044] bg-[#FFF8EC] px-2 py-0.5 font-[family-name:var(--font-pixel)] text-[10px] text-[#393044]">
+            {t.evidenceCounterPrefix} {safeIndex + 1} / {visibleEvidences.length}
+          </span>
+        </div>
+
+        <div className="grid gap-3.5 lg:grid-cols-12 lg:items-start">
+          {/* Vista previa compacta (clic abre Lightbox) */}
           {activeEvidence && (
-            <div className="overflow-hidden rounded-2xl border border-purple-500/20 bg-[#090612]">
-              <div className="group relative aspect-[16/10] w-full overflow-hidden bg-[#07050d]">
+            <div className="overflow-hidden rounded-lg border-2 border-[#393044] bg-[#FFF8EC] shadow-[3px_3px_0_#393044] lg:col-span-5">
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(true)}
+                aria-label={`${t.enlargeCta}: ${activeEvidence.title[language]}`}
+                className="group relative block h-36 w-full cursor-pointer overflow-hidden bg-[#1e1926] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#393044] sm:h-40"
+              >
                 <img
                   src={activeEvidence.imageUrl}
-                  alt={`${activeEvidence.title} — ${activeEvidence.caption}`}
+                  alt={`${activeEvidence.title[language]} — ${activeEvidence.caption[language]}`}
                   loading="lazy"
-                  className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
+                  className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.02]"
                 />
+                <span className="pixel-btn absolute right-2.5 bottom-2.5 inline-flex items-center gap-1.5 rounded bg-[#FFF8EC] px-2.5 py-1 text-[11px] font-semibold text-[#393044] group-hover:bg-[#FFBD9C]">
+                  <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                  <span>{t.enlargeCta}</span>
+                </span>
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => setLightboxOpen(true)}
-                  aria-label={`Ampliar captura: ${activeEvidence.title}`}
-                  className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-lg border border-purple-400/35 bg-[#090612]/85 px-3 py-1.5 text-xs font-medium text-purple-100 backdrop-blur-sm transition-colors hover:border-purple-400 hover:bg-purple-600/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
-                >
-                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Ampliar</span>
-                </button>
-              </div>
-
-              <div className="border-t border-purple-500/15 px-4 py-3">
-                <p className="text-sm font-semibold text-white">{activeEvidence.title}</p>
-                <p className="mt-0.5 text-xs text-slate-400">{activeEvidence.caption}</p>
+              <div className="flex items-start justify-between gap-2 border-t-2 border-[#393044] px-3 py-2">
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold text-[#393044]">
+                    {activeEvidence.title[language]}
+                  </p>
+                  <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-[#5C506B]">
+                    {activeEvidence.caption[language]}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded border border-[#393044] bg-[#BDEBD8] px-1.5 py-0.5 font-[family-name:var(--font-pixel)] text-[8px] font-bold uppercase text-[#393044]">
+                  {activeEvidence.group}
+                </span>
               </div>
             </div>
           )}
 
-          {/* Miniaturas */}
-          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          {/* 7 miniaturas compactas */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:col-span-7">
             {visibleEvidences.map((item, idx) => {
               const isSelected = idx === safeIndex;
               return (
@@ -230,22 +246,22 @@ export function FeaturedCaseStudy({ caseStudy }: FeaturedCaseStudyProps) {
                   type="button"
                   onClick={() => setSelectedIndex(idx)}
                   aria-pressed={isSelected}
-                  className={`overflow-hidden rounded-xl border text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400 ${
+                  className={`cursor-pointer overflow-hidden rounded-md border-2 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#393044] ${
                     isSelected
-                      ? 'border-purple-400 bg-purple-500/15 shadow-md shadow-purple-950/50'
-                      : 'border-purple-500/15 bg-[#090612]/70 opacity-75 hover:border-purple-400/40 hover:opacity-100'
+                      ? '-translate-y-0.5 border-[#393044] bg-[#BFA8F3] shadow-[2px_2px_0_#393044]'
+                      : 'border-[#393044]/40 bg-[#FFF8EC] opacity-90 hover:-translate-y-0.5 hover:border-[#393044] hover:opacity-100'
                   }`}
                 >
-                  <div className="aspect-[16/10] w-full overflow-hidden bg-[#07050d]">
+                  <div className="aspect-[16/9] w-full overflow-hidden border-b border-[#393044]/25 bg-[#1e1926]">
                     <img
                       src={item.imageUrl}
-                      alt={item.title}
+                      alt={item.title[language]}
                       loading="lazy"
                       className="h-full w-full object-cover"
                     />
                   </div>
-                  <p className="truncate px-2 py-1.5 font-mono text-[11px] text-slate-200">
-                    {item.title}
+                  <p className="truncate px-2 py-1 font-mono text-[10px] font-semibold text-[#393044]">
+                    {item.title[language]}
                   </p>
                 </button>
               );
@@ -254,68 +270,137 @@ export function FeaturedCaseStudy({ caseStudy }: FeaturedCaseStudyProps) {
         </div>
       </div>
 
-      {/* Lightbox accesible */}
-      {lightboxOpen && activeEvidence && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="lightbox-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
-          onClick={() => setLightboxOpen(false)}
-        >
-          <div
-            className="relative w-full max-w-5xl overflow-hidden rounded-2xl border border-purple-500/30 bg-[#0b0716] shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-purple-500/15 px-4 py-3 sm:px-6">
-              <div>
-                <h4 id="lightbox-title" className="text-sm font-semibold text-white sm:text-base">
-                  {activeEvidence.title}
-                </h4>
-                <p className="text-xs text-slate-400">{activeEvidence.caption}</p>
-              </div>
+      {/* Resumen breve: Problema, Solución, Stack y Características verificadas */}
+      <div className="grid divide-y-2 divide-[#393044] bg-[#FFF8EC] lg:grid-cols-12 lg:divide-x-2 lg:divide-y-0">
+        <div className="grid gap-4 p-4 sm:grid-cols-2 sm:px-5 sm:py-4 lg:col-span-7">
+          <div>
+            <h4 className="font-[family-name:var(--font-pixel)] text-[10px] uppercase tracking-wider text-[#393044]">
+              {t.problemLabel}
+            </h4>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#5C506B]">
+              {caseStudy.problem[language]}
+            </p>
+          </div>
 
-              <button
-                type="button"
-                onClick={() => setLightboxOpen(false)}
-                aria-label="Cerrar vista ampliada"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-purple-500/25 bg-purple-500/10 text-slate-200 transition-colors hover:border-purple-400 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="relative flex max-h-[75vh] items-center justify-center bg-[#06040b] p-2 sm:p-4">
-              <img
-                src={activeEvidence.imageUrl}
-                alt={`${activeEvidence.title} — ${activeEvidence.caption}`}
-                className="max-h-[70vh] w-auto rounded-lg object-contain"
-              />
-
-              {visibleEvidences.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={handlePrev}
-                    aria-label="Evidencia anterior"
-                    className="absolute left-3 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-purple-500/30 bg-[#0b0716]/85 text-white transition-colors hover:border-purple-400 hover:bg-purple-600/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
-                  >
-                    <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleNext}
-                    aria-label="Siguiente evidencia"
-                    className="absolute right-3 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-purple-500/30 bg-[#0b0716]/85 text-white transition-colors hover:border-purple-400 hover:bg-purple-600/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-400"
-                  >
-                    <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </>
-              )}
-            </div>
+          <div>
+            <h4 className="font-[family-name:var(--font-pixel)] text-[10px] uppercase tracking-wider text-[#393044]">
+              {t.solutionLabel}
+            </h4>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#5C506B]">
+              {caseStudy.solution[language]}
+            </p>
           </div>
         </div>
-      )}
+
+        <div className="space-y-3 p-4 sm:px-5 sm:py-4 lg:col-span-5">
+          <div>
+            <h4 className="font-[family-name:var(--font-pixel)] text-[10px] uppercase tracking-wider text-[#393044]">
+              {t.featuresLabel}
+            </h4>
+            <ul className="mt-2 grid gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
+              {t.verifiedFeatures.map((feature) => (
+                <li
+                  key={feature}
+                  className="flex items-start gap-1.5 text-[11px] leading-snug text-[#393044]"
+                >
+                  <CheckCircle2
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#393044]"
+                    aria-hidden="true"
+                  />
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="border-t border-[#393044]/20 pt-2.5">
+            <h4 className="font-[family-name:var(--font-pixel)] text-[10px] uppercase tracking-wider text-[#393044]">
+              {t.stackLabel}
+            </h4>
+            <ul
+              aria-label={`${t.stackLabel} — ${caseStudy.title}`}
+              className="mt-2 flex flex-wrap gap-1.5"
+            >
+              {caseStudy.stack.map((tech) => (
+                <li
+                  key={tech}
+                  className="rounded border-2 border-[#393044] bg-[#FFF0D9] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#393044]"
+                >
+                  {tech}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      {/* Lightbox accesible renderizado en portal sobre document.body */}
+      {lightboxOpen &&
+        activeEvidence &&
+        createPortal(
+          <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="lightbox-title"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#393044]/85 p-3 backdrop-blur-xs sm:p-4"
+            onClick={() => setLightboxOpen(false)}
+          >
+            <div
+              className="pixel-card relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-lg bg-[#FFF8EC]"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b-2 border-[#393044] bg-[#FFF0D9] px-4 py-3 sm:px-6">
+                <div className="min-w-0">
+                  <h4 id="lightbox-title" className="truncate text-sm font-bold text-[#393044] sm:text-base">
+                    {activeEvidence.title[language]}
+                  </h4>
+                  <p className="line-clamp-2 text-xs text-[#5C506B]">{activeEvidence.caption[language]}</p>
+                </div>
+
+                <button
+                  ref={closeBtnRef}
+                  type="button"
+                  onClick={() => setLightboxOpen(false)}
+                  aria-label={t.closeLightbox}
+                  className="pixel-btn inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md bg-[#F28F83] text-[#393044] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#393044]"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="relative flex min-h-0 flex-1 items-center justify-center bg-[#1e1926] p-2 sm:p-4">
+                <img
+                  src={activeEvidence.imageUrl}
+                  alt={`${activeEvidence.title[language]} — ${activeEvidence.caption[language]}`}
+                  className="max-h-[72vh] w-auto max-w-full rounded object-contain"
+                />
+
+                {visibleEvidences.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handlePrev}
+                      aria-label={t.prevEvidence}
+                      className="pixel-btn absolute left-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md bg-[#FFF8EC] text-[#393044] hover:bg-[#BFA8F3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF0D9] sm:left-3"
+                    >
+                      <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNext}
+                      aria-label={t.nextEvidence}
+                      className="pixel-btn absolute right-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md bg-[#FFF8EC] text-[#393044] hover:bg-[#BFA8F3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFF0D9] sm:right-3"
+                    >
+                      <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </article>
   );
 }

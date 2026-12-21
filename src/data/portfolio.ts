@@ -18,7 +18,7 @@ export const CATEGORIES: CategoryMeta[] = [
   {
     id: 'web',
     label: 'Aplicaciones Web',
-    description: 'Interfaces modernas, responsivas y escalables con React y TypeScript.',
+    description: 'Interfaces modernas, responsivas y escalables con React.',
     accent: 'from-fuchsia-500/20 to-purple-500/20',
   },
   {
@@ -142,11 +142,8 @@ export const TECH_GROUPS: TechGroup[] = [
     label: 'Lenguajes',
     items: [
       { name: 'Python', badge: 'PY' },
-      { name: 'TypeScript', badge: 'TS' },
-      { name: 'JavaScript', badge: 'JS' },
-      { name: 'HTML5', badge: 'HTML' },
-      { name: 'CSS3', badge: 'CSS' },
-      { name: 'SQL', badge: 'SQL' },
+      { name: 'HTML', badge: 'HTML' },
+      { name: 'CSS', badge: 'CSS' },
     ],
   },
   {
@@ -154,47 +151,40 @@ export const TECH_GROUPS: TechGroup[] = [
     label: 'Frontend',
     items: [
       { name: 'React', badge: 'RE' },
-      { name: 'Tailwind CSS', badge: 'TW' },
       { name: 'Vite', badge: 'VT' },
+      { name: 'Tailwind CSS', badge: 'TW' },
     ],
   },
   {
     id: 'backend',
     label: 'Backend',
-    items: [
-      { name: 'FastAPI', badge: 'FA' },
-      { name: 'Node.js', badge: 'ND' },
-      { name: 'APIs REST', badge: 'API' },
-    ],
+    items: [{ name: 'FastAPI', badge: 'FA' }],
   },
   {
     id: 'bases-de-datos',
     label: 'Bases de datos',
     items: [
-      { name: 'PostgreSQL', badge: 'PG' },
       { name: 'SQLite', badge: 'SL' },
-      { name: 'MySQL', badge: 'MY' },
+      { name: 'PostgreSQL', badge: 'PG' },
     ],
   },
   {
     id: 'herramientas',
     label: 'Herramientas',
     items: [
-      { name: 'Git', badge: 'GIT' },
-      { name: 'GitHub', badge: 'GH' },
-      { name: 'Docker', badge: 'DK' },
       { name: 'n8n', badge: 'N8N' },
-      { name: 'VS Code', badge: 'VS' },
+      { name: 'Docker', badge: 'DK' },
+      { name: 'Git', badge: 'GIT' },
     ],
   },
 ];
 
 export const SECTION_LINKS: NavLinkItem[] = [
   { href: '#inicio', label: 'Inicio' },
+  { href: '#proyectos', label: 'AutoGestión Pro' },
   { href: '#sobre-mi', label: 'Sobre mí' },
   { href: '#especialidades', label: 'Especialidades' },
   { href: '#tecnologias', label: 'Tecnologías' },
-  { href: '#proyectos', label: 'Proyectos' },
   { href: '#contacto', label: 'Contacto' },
 ];
 
